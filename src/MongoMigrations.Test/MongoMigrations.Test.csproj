@@ -24,12 +24,9 @@
         <PackageReference Include="Testcontainers" Version="2.2.0" />
     </ItemGroup>
 
-
     <ItemGroup>
       <ProjectReference Include="..\MongoMigration.Sample\MongoMigration.Sample.csproj" />
       <ProjectReference Include="..\MongoMigrations\MongoMigrations.csproj" />
     </ItemGroup>
-
-
 
 </Project>
