@@ -6,9 +6,9 @@ domain classes, that project does not need any dependency on Mongo Migrations at
 
 ## Installation
 
-Install via nuget https://www.nuget.org/packages/Onkey.MongoMigration
+Install via nuget https://www.nuget.org/packages/Onkey.MongoMigrations
 
-PM> Install-Package Onkey.MongoMigration
+PM> Install-Package Onkey.MongoMigrations
 
 ## Quick Start
 
@@ -70,3 +70,17 @@ await host.RunAsync();
 ```
 
 5. Access Mongo as normal. Migrations will happen automatically as classes are serialised/deserialised.
+
+## Upgrading from 1.x to 2.0
+
+Version 2.0 requires .NET 8 and MongoDB.Driver 3.x. See also the [driver's own upgrade guide](https://www.mongodb.com/docs/drivers/csharp/current/reference/upgrade/).
+
+Driver 3 has no default GUID format. Mongo Migrations doesn't register one, so if your documents contain `Guid` fields,
+your application needs to choose a format before calling RunDbMigrations():
+
+```
+// CSharpLegacy matches data written with the defaults of driver 2.x. For new databases use Standard.
+BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.CSharpLegacy));
+```
+
+Existing document and database schema versions are kept, whichever GUID format you choose.

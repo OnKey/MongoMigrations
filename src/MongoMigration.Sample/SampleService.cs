@@ -42,7 +42,7 @@ namespace MongoMigration.Sample
         {
             var oldUser = new BsonDocument
             {
-                {"_id", Guid.Parse("3BDE2E44-4D7A-4432-BF2B-3993EE2C389B")},
+                {"_id", new BsonBinaryData(Guid.Parse("3BDE2E44-4D7A-4432-BF2B-3993EE2C389B"), GuidRepresentation.Standard)},
                 {"FirstName", "Bob"},
                 {"LastName", "Smith"}
             };

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using MongoMigrations.MigrationRunner;
 using MongoMigrations.Migrations;
@@ -97,6 +99,32 @@ namespace MongoMigrations.Test.MigrationRunner
 
             await migration1.DidNotReceive().Up();
             await migration2.Received().Up();
+        }
+
+        [Theory]
+        [InlineData(GuidRepresentation.CSharpLegacy)] // default for databases created by 1.x
+        [InlineData(GuidRepresentation.Standard)]
+        public async Task ShouldKeepIdOfExistingSchemaVersion(GuidRepresentation representation)
+        {
+            var id = new BsonBinaryData(Guid.Parse("5D6D0977-EB1E-4D15-84F4-6535A411F306"), representation);
+            var collection = this.db.GetCollection<BsonDocument>(DbMigrationRunner.SchemaVersionCollectionName);
+            await collection.InsertOneAsync(new BsonDocument { { "_id", id }, { "Version", 1 } });
+
+            var migration1 = Substitute.For<IDatabaseMigration>();
+            migration1.Version.Returns(1);
+            this.migrations.Add(migration1);
+            var migration2 = Substitute.For<IDatabaseMigration>();
+            migration2.Version.Returns(2);
+            this.migrations.Add(migration2);
+
+            await this.sut.RunDbMigrations();
+
+            await migration1.DidNotReceive().Up();
+            await migration2.Received().Up();
+            var docs = await collection.Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+            docs.Should().ContainSingle();
+            docs[0]["_id"].Should().Be(id);
+            docs[0]["Version"].AsInt32.Should().Be(2);
         }
 
         [Fact]

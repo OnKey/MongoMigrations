@@ -47,7 +47,7 @@ namespace MongoMigrations.MigrationRunner
                         currentSchemaVersion.Version, migration.Version);
 
                     await migration.Up();
-                    this.SaveSchemaVersion(new SchemaVersion(migration.Version));
+                    this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version });
                 }
                 else
                 {
@@ -55,7 +55,7 @@ namespace MongoMigrations.MigrationRunner
                         currentSchemaVersion.Version, migration.Version);
 
                     await migration.Down();
-                    this.SaveSchemaVersion(new SchemaVersion(migration.Version - 1));
+                    this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version - 1 });
                 }
             }
 
