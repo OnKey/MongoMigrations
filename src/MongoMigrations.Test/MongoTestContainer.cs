@@ -5,47 +5,46 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
 
-namespace MongoMigrations.Test
+namespace MongoMigrations.Test;
+
+/// <summary>
+/// Spins up a local MongoDB in a container for integration testing
+/// </summary>
+public class MongoTestContainer : IDisposable
 {
-    /// <summary>
-    /// Spins up a local MongoDB in a container for integration testing
-    /// </summary>
-    public class MongoTestContainer : IDisposable
+    private readonly IContainer container;
+    public IMongoDatabase Db { get; }
+    private const int MongoPort = 27017;
+
+    public MongoTestContainer()
     {
-        private readonly IContainer container;
-        public IMongoDatabase Db { get; }
-        private const int MongoPort = 27017;
+        this.container = new ContainerBuilder("mongo:8.0")
+            .WithPortBinding(MongoTestContainer.MongoPort, true) // random host port, so other instances don't clash
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Waiting for connections"))
+            .Build();
 
-        public MongoTestContainer()
+        this.container.StartAsync().Wait();
+
+        this.Db = this.GetDb();
+    }
+    public void Dispose()
+    {
+        this.container.DisposeAsync().AsTask().Wait();
+    }
+
+    private IMongoDatabase GetDb()
+    {
+        var settings = MongoClientSettings.FromConnectionString(
+            $"mongodb://{this.container.Hostname}:{this.container.GetMappedPublicPort(MongoTestContainer.MongoPort)}");
+
+        var client = new MongoClient(settings);
+        var pack = new ConventionPack
         {
-            this.container = new ContainerBuilder("mongo:8.0")
-                .WithPortBinding(MongoTestContainer.MongoPort, true) // random host port, so other instances don't clash
-                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Waiting for connections"))
-                .Build();
+            new EnumRepresentationConvention(BsonType.String)
+        };
 
-            this.container.StartAsync().Wait();
+        ConventionRegistry.Register("CustomConventions", pack, t => true);
 
-            this.Db = this.GetDb();
-        }
-        public void Dispose()
-        {
-            this.container.DisposeAsync().AsTask().Wait();
-        }
-
-        private IMongoDatabase GetDb()
-        {
-            var settings = MongoClientSettings.FromConnectionString(
-                $"mongodb://{this.container.Hostname}:{this.container.GetMappedPublicPort(MongoTestContainer.MongoPort)}");
-
-            var client = new MongoClient(settings);
-            var pack = new ConventionPack
-            {
-                new EnumRepresentationConvention(BsonType.String)
-            };
-
-            ConventionRegistry.Register("CustomConventions", pack, t => true);
-
-            return client.GetDatabase("testDb");
-        }
+        return client.GetDatabase("testDb");
     }
 }

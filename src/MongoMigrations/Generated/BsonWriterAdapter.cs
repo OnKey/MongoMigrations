@@ -3,11 +3,11 @@ using MongoDB.Bson.IO;
 using System;
 using MongoDB.Bson;
 
-namespace MongoDB.Bson.IO.Generator
+namespace MongoDB.Bson.IO.Generator;
+
+[GeneratedCode("AutoAdapter", "0.1")]
+public partial class BsonWriterAdapter : IBsonWriter
 {
-    [GeneratedCode("AutoAdapter", "0.1")]
-    public partial class BsonWriterAdapter : IBsonWriter
-    {
 		public IBsonWriter inner { get; }
 		public BsonWriterAdapter(IBsonWriter inner) => this.inner = inner;
 
@@ -60,5 +60,4 @@ namespace MongoDB.Bson.IO.Generator
 		public virtual void WriteUndefined() => this.inner.WriteUndefined();
 		public virtual void Dispose() => this.inner.Dispose();
 
-    }
 }
