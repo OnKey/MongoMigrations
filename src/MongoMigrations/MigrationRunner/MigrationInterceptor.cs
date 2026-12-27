@@ -13,19 +13,13 @@ namespace MongoMigrations.MigrationRunner;
 /// BsonClassMapSerializer is sealed, so this wraps it and forwards the optional interfaces which the driver looks
 /// for (ID generation, LINQ/filter member lookup and discriminators).
 /// </summary>
-internal class MigrationInterceptor<TDocument> : SerializerBase<TDocument>, IMigrationInterceptor<TDocument>,
-    IBsonIdProvider, IBsonDocumentSerializer, IBsonPolymorphicSerializer, IHasDiscriminatorConvention
+internal class MigrationInterceptor<TDocument>(IVersionLocator versionLocator, IDocumentMigrationRunner documentMigrationRunner)
+    : SerializerBase<TDocument>, IMigrationInterceptor<TDocument>, IBsonIdProvider, IBsonDocumentSerializer,
+        IBsonPolymorphicSerializer, IHasDiscriminatorConvention
 {
-    private readonly BsonClassMapSerializer<TDocument> inner;
-    private readonly IVersionLocator versionLocator;
-    private readonly IDocumentMigrationRunner documentMigrationRunner;
-
-    public MigrationInterceptor(IVersionLocator versionLocator, IDocumentMigrationRunner documentMigrationRunner)
-    {
-        this.inner = new BsonClassMapSerializer<TDocument>(BsonClassMap.LookupClassMap(typeof(TDocument)));
-        this.versionLocator = versionLocator;
-        this.documentMigrationRunner = documentMigrationRunner;
-    }
+    private readonly BsonClassMapSerializer<TDocument> inner = new(BsonClassMap.LookupClassMap(typeof(TDocument)));
+    private readonly IVersionLocator versionLocator = versionLocator;
+    private readonly IDocumentMigrationRunner documentMigrationRunner = documentMigrationRunner;
 
     public IDiscriminatorConvention DiscriminatorConvention => this.inner.DiscriminatorConvention;
 
@@ -64,7 +58,7 @@ internal class MigrationInterceptor<TDocument> : SerializerBase<TDocument>, IMig
         var versionFieldName = this.versionLocator.VersionFieldName();
         if (string.IsNullOrEmpty(versionFieldName))
         {
-            throw new ArgumentOutOfRangeException(nameof(this.versionLocator.VersionFieldName),
+            throw new ArgumentOutOfRangeException(nameof(versionLocator),
                 "Version field name cannot be set to null or empty");
         }
 

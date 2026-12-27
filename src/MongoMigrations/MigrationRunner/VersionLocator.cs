@@ -9,13 +9,13 @@ namespace MongoMigrations.MigrationRunner;
 internal class VersionLocator : IVersionLocator
 {
     public const string DocumentSchemaVersionFieldName = "_schemaVersion";
-    private Dictionary<Type, int> targetVersions = new();
+    private Dictionary<Type, int> targetVersions = [];
     private ILogger<VersionLocator> logger;
 
     public VersionLocator(IEnumerable<IDocumentMigration> migrations, ILogger<VersionLocator> logger)
     {
         this.logger = logger;
-        this.ReplaceTargetVersions(migrations.ToList());
+        this.ReplaceTargetVersions([.. migrations]);
     }
 
     public int GetTargetVersion(Type targetType) =>
@@ -52,7 +52,7 @@ internal class VersionLocator : IVersionLocator
     private void CheckDuplicates(Type t, ICollection<IDocumentMigration> migrations)
     {
         var duplicates = migrations.GroupBy(x => x.Version).Where(g => g.Count() > 1).ToList();
-        if (duplicates.Any())
+        if (duplicates.Count > 0)
         {
             this.logger.LogWarning("Multiple document migrations defined for type {type} with version number {version}", t,
                 duplicates.First().Key);

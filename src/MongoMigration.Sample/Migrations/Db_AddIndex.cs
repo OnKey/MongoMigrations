@@ -6,17 +6,11 @@ using MongoMigrations.Migrations;
 
 namespace MongoMigration.Sample.Migrations;
 
-public class Db_AddIndex : IDatabaseMigration
+public class Db_AddIndex(IMongoDatabase db, ICollectionNameResolver nameResolver) : IDatabaseMigration
 {
     private const string IndexName = "Users_FirstName";
-    private IMongoDatabase db;
-    private ICollectionNameResolver nameResolver;
-
-    public Db_AddIndex(IMongoDatabase db, ICollectionNameResolver nameResolver)
-    {
-        this.db = db;
-        this.nameResolver = nameResolver;
-    }
+    private IMongoDatabase db = db;
+    private ICollectionNameResolver nameResolver = nameResolver;
 
     public int Version { get; } = 1;
     public async Task Up()

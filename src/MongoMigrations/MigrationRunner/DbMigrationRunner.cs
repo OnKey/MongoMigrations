@@ -10,19 +10,12 @@ namespace MongoMigrations.MigrationRunner;
 /// <summary>
 /// Executes DB level migrations on application startup. Individual document migrations can be run as documents are accessed.
 /// </summary>
-internal class DbMigrationRunner
+internal class DbMigrationRunner(IEnumerable<IDatabaseMigration> migrations, IMongoDatabase db, ILogger<DbMigrationRunner> logger)
 {
     internal const string SchemaVersionCollectionName = "SchemaVersion";
-    private IMongoDatabase db;
-    private IEnumerable<IDatabaseMigration> migrations;
-    private ILogger<DbMigrationRunner> logger;
-
-    public DbMigrationRunner(IEnumerable<IDatabaseMigration> migrations, IMongoDatabase db, ILogger<DbMigrationRunner> logger)
-    {
-        this.migrations = migrations;
-        this.db = db;
-        this.logger = logger;
-    }
+    private IMongoDatabase db = db;
+    private IEnumerable<IDatabaseMigration> migrations = migrations;
+    private ILogger<DbMigrationRunner> logger = logger;
 
     /// <summary>
     /// Migration DB schema from current version to latest version
@@ -66,16 +59,14 @@ internal class DbMigrationRunner
     {
         if (targetSchemaVersion >= currentSchemaVersion)
         {
-            return this.migrations
+            return [.. this.migrations
                 .Where(x => x.Version > currentSchemaVersion && x.Version <= targetSchemaVersion)
-                .OrderBy(x => x.Version)
-                .ToList();
+                .OrderBy(x => x.Version)];
         }
 
-        return this.migrations
+        return [.. this.migrations
             .Where(x => x.Version > targetSchemaVersion && x.Version <= currentSchemaVersion)
-            .OrderByDescending(x => x.Version)
-            .ToList();
+            .OrderByDescending(x => x.Version)];
     }
 
     internal SchemaVersion GetSchemaVersion() =>

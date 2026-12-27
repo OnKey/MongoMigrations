@@ -10,18 +10,12 @@ using MongoMigrations.Collections;
 
 namespace MongoMigration.Sample;
 
-public class SampleService : IHostedService
+public class SampleService(ILogger<SampleService> log, IMongoDatabase db, ICollectionNameResolver collectionNameResolver)
+    : IHostedService
 {
-    private ILogger<SampleService> log;
-    private ICollectionNameResolver collectionNameResolver;
-    private readonly IMongoDatabase db;
-
-    public SampleService(ILogger<SampleService> log, IMongoDatabase db, ICollectionNameResolver collectionNameResolver)
-    {
-        this.log = log;
-        this.collectionNameResolver = collectionNameResolver;
-        this.db = db;
-    }
+    private ILogger<SampleService> log = log;
+    private ICollectionNameResolver collectionNameResolver = collectionNameResolver;
+    private readonly IMongoDatabase db = db;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {

@@ -14,23 +14,15 @@ namespace MongoMigrations.MigrationRunner;
 /// Migrates individual documents to the required schema version.
 /// Currently just runs at startup but should be able to run as objects are accessed as well.
 /// </summary>
-internal class DocumentMigrationRunner : IDocumentMigrationRunner
+internal class DocumentMigrationRunner(IMongoDatabase db, IEnumerable<IDocumentMigration> migrations,
+    ICollectionNameResolver nameResolver, IVersionLocator versionLocator, ILogger<DocumentMigrationRunner> logger)
+    : IDocumentMigrationRunner
 {
-    private IMongoDatabase db;
-    private ICollection<IDocumentMigration> migrations;
-    private ICollectionNameResolver nameResolver;
-    private IVersionLocator versionLocator;
-    private ILogger<DocumentMigrationRunner> logger;
-
-    public DocumentMigrationRunner(IMongoDatabase db, IEnumerable<IDocumentMigration> migrations,
-        ICollectionNameResolver nameResolver, IVersionLocator versionLocator, ILogger<DocumentMigrationRunner> logger)
-    {
-        this.db = db;
-        this.nameResolver = nameResolver;
-        this.versionLocator = versionLocator;
-        this.logger = logger;
-        this.migrations = migrations.ToList();
-    }
+    private IMongoDatabase db = db;
+    private ICollection<IDocumentMigration> migrations = [.. migrations];
+    private ICollectionNameResolver nameResolver = nameResolver;
+    private IVersionLocator versionLocator = versionLocator;
+    private ILogger<DocumentMigrationRunner> logger = logger;
 
     public async Task MigrateAllTypes(MigrationTiming migrationTiming)
     {
@@ -100,18 +92,14 @@ internal class DocumentMigrationRunner : IDocumentMigrationRunner
     {
         if (migrationTiming == MigrationTiming.OnDocumentAccess)
         {
-            return this.migrations
-                .Where(x => x.DocumentType == targetType)
-                .ToList();
+            return [.. this.migrations.Where(x => x.DocumentType == targetType)];
         }
 
         var maxStartUpMigration = this.migrations
             .Where(x => x.DocumentType == targetType && x.WhenToMigrate == MigrationTiming.AtAppStart)
             .Max(x => x.Version);
     
-        return this.migrations
-            .Where(x => x.DocumentType == targetType && x.Version <= maxStartUpMigration)
-            .ToList();
+        return [.. this.migrations.Where(x => x.DocumentType == targetType && x.Version <= maxStartUpMigration)];
     }
 
     public void MigrateDocument(BsonDocument document, Type targetType, MigrationTiming migrationTiming)
@@ -130,7 +118,7 @@ internal class DocumentMigrationRunner : IDocumentMigrationRunner
         BsonDocument document)
     {
         var startingVersion = this.GetDocVersion(document);
-        var requiredMigrations = this.GetMigrations(startingVersion, targetSchemaVersion, typeMigrations);
+        var requiredMigrations = GetMigrations(startingVersion, targetSchemaVersion, typeMigrations);
         foreach (var migration in requiredMigrations)
         {
             if (targetSchemaVersion > startingVersion)
@@ -151,7 +139,7 @@ internal class DocumentMigrationRunner : IDocumentMigrationRunner
     private int GetDocVersion(BsonDocument document) =>
         document.GetValue(this.versionLocator.VersionFieldName(), 0).AsInt32;
 
-    private IEnumerable<IDocumentMigration> GetMigrations(int currentVersion, int targetSchemaVersion,
+    private static IEnumerable<IDocumentMigration> GetMigrations(int currentVersion, int targetSchemaVersion,
         ICollection<IDocumentMigration> typeMigrations)
     {
         if (currentVersion == targetSchemaVersion)

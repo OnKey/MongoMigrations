@@ -2,9 +2,7 @@ using System;
 
 namespace MongoMigrations.Migrations;
 
-public class DuplicateMigrationVersion : Exception
+public class DuplicateMigrationVersion(Type t, int version)
+    : Exception($"Multiple document migrations defined for type {t} with version number {version}")
 {
-    public DuplicateMigrationVersion(Type t, int version) : base($"Multiple document migrations defined for type {t} with version number {version}")
-    {
-    }
 }

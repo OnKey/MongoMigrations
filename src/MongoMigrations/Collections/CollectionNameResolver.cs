@@ -5,7 +5,7 @@ namespace MongoMigrations.Collections;
 
 internal class CollectionNameResolver : ICollectionNameResolver
 {
-    private Dictionary<Type, string> collectionNames = new();
+    private Dictionary<Type, string> collectionNames = [];
 
     public string GetCollectionName<T>() => this.GetCollectionName(typeof(T));
 

@@ -12,7 +12,7 @@ namespace MongoMigrations.Test.MigrationRunner;
 public class VersionLocatorTest
 {
     private VersionLocator sut;
-    private List<IDocumentMigration> migrations = new();
+    private List<IDocumentMigration> migrations = [];
 
     public VersionLocatorTest()
     {

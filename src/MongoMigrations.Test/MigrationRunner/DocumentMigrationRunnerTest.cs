@@ -18,7 +18,7 @@ namespace MongoMigrations.Test.MigrationRunner;
 [Collection("Mongo collection")]
 public class DocumentMigrationRunnerTest
 {
-    private List<IDocumentMigration> migrations = new();
+    private List<IDocumentMigration> migrations = [];
     private readonly IMongoCollection<TestEntity> dbCollection;
     private readonly IVersionLocator versionLocator;
     private readonly IMongoCollection<BsonDocument> bsonCollection;
@@ -289,22 +289,13 @@ public class DocumentMigrationRunnerTest
         return migration;
     }
 
-    internal class TestMigration : IDocumentMigration
+    internal class TestMigration(int version, Action<BsonDocument> up, Action<BsonDocument> down) : IDocumentMigration
     {
-        public TestMigration(int version, Action<BsonDocument> up, Action<BsonDocument> down)
-        {
-            this.Version = version;
-            this.up = up;
-            this.down = down;
-            this.WhenToMigrate = MigrationTiming.AtAppStart;
-            this.DocumentType = typeof(TestEntity);
-        }
-
-        public int Version { get; init; }
-        public MigrationTiming WhenToMigrate { get; }
-        public Type DocumentType { get; init; }
-        private readonly Action<BsonDocument> down;
-        private readonly Action<BsonDocument> up;
+        public int Version { get; init; } = version;
+        public MigrationTiming WhenToMigrate { get; } = MigrationTiming.AtAppStart;
+        public Type DocumentType { get; init; } = typeof(TestEntity);
+        private readonly Action<BsonDocument> down = down;
+        private readonly Action<BsonDocument> up = up;
 
         public void Up(BsonDocument document) => this.up(document);
 

@@ -4,14 +4,10 @@ using MongoDB.Bson.IO.Generator;
 
 namespace MongoMigrations.MigrationRunner;
 
-internal class BsonWriteIntercept : BsonWriterAdapter
+internal class BsonWriteIntercept(IBsonWriter inner) : BsonWriterAdapter(inner)
 {
     private Action<IBsonWriter>? actionBeforeEnd;
     private int depth = 0;
-
-    public BsonWriteIntercept(IBsonWriter inner) : base(inner)
-    {
-    }
 
     internal void BeforeEndDocument(Action<IBsonWriter> action) => this.actionBeforeEnd = action;
 

@@ -21,7 +21,7 @@ public class MongoRegistrationExtensionsTest
         services.ScanForMongoMigrations(typeof(MongoMigration.Sample.Program).Assembly);
         var serviceProvider = services.BuildServiceProvider();
 
-        var migrations = serviceProvider.GetService<IEnumerable<IDocumentMigration>>()?.ToList() ?? new List<IDocumentMigration>();
+        var migrations = serviceProvider.GetService<IEnumerable<IDocumentMigration>>()?.ToList() ?? [];
 
         migrations.Should().ContainSingle();
         var docMigration = migrations.First();
@@ -37,7 +37,7 @@ public class MongoRegistrationExtensionsTest
         services.AddSingleton(Substitute.For<ICollectionNameResolver>());
         var serviceProvider = services.BuildServiceProvider();
         
-        var migrations = serviceProvider.GetService<IEnumerable<IDatabaseMigration>>()?.ToList() ?? new List<IDatabaseMigration>();
+        var migrations = serviceProvider.GetService<IEnumerable<IDatabaseMigration>>()?.ToList() ?? [];
         
         migrations.Should().ContainSingle();
         var dbMigration = migrations.First();

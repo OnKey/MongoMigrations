@@ -7,16 +7,11 @@ namespace MongoMigrations.MigrationRunner;
 /// Checks whether types being serialised/deserialised to Mongo have migrations defined; if so, then it adds an
 /// interceptor to perform any document migration tasks required.
 /// </summary>
-internal class MigrationInterceptionProvider : IBsonSerializationProvider
+internal class MigrationInterceptionProvider(IVersionLocator versionLocator, IServiceProvider serviceProvider)
+    : IBsonSerializationProvider
 {
-    private readonly IVersionLocator versionLocator;
-    private readonly IServiceProvider serviceProvider;
-
-    public MigrationInterceptionProvider(IVersionLocator versionLocator, IServiceProvider serviceProvider)
-    {
-        this.versionLocator = versionLocator;
-        this.serviceProvider = serviceProvider;
-    }
+    private readonly IVersionLocator versionLocator = versionLocator;
+    private readonly IServiceProvider serviceProvider = serviceProvider;
 
     public IBsonSerializer? GetSerializer(Type type)
     {

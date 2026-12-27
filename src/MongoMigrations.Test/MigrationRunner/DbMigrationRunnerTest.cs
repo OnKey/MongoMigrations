@@ -18,7 +18,7 @@ public class DbMigrationRunnerTest
 {
     private readonly IMongoDatabase db;
     private readonly DbMigrationRunner sut;
-    private List<IDatabaseMigration> migrations = new();
+    private List<IDatabaseMigration> migrations = [];
 
     public DbMigrationRunnerTest(MongoTestContainer mongo)
     {
