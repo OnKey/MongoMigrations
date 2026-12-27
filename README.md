@@ -10,6 +10,8 @@ Install via nuget https://www.nuget.org/packages/Onkey.MongoMigrations
 
 PM> Install-Package Onkey.MongoMigrations
 
+Supports .NET 8 and .NET 10, with MongoDB.Driver 3.x.
+
 ## Quick Start
 
 1. Write a migration for a class by implementing the IDatabaseMigration interface
