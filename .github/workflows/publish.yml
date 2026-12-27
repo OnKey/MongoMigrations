@@ -1,0 +1,33 @@
+# Publishes to nuget.org when a version tag is pushed, e.g. v2.0.0. The tag must match the version in
+# MongoMigrations.csproj. Uses nuget.org Trusted Publishing, so there is no stored API key.
+name: Publish
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # needed for Trusted Publishing
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and test
+        run: dotnet test MongoMigrations.sln -c Release
+      - name: Check the tag matches the package version
+        run: test -f "MongoMigrations/bin/Release/Onkey.MongoMigrations.${GITHUB_REF_NAME#v}.nupkg"
+      - name: Get a temporary NuGet API key
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push to nuget.org
+        run: dotnet nuget push "MongoMigrations/bin/Release/Onkey.MongoMigrations.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
