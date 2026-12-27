@@ -1,8 +1,7 @@
 using MongoDB.Bson.Serialization;
 
-namespace MongoMigrations.MigrationRunner
+namespace MongoMigrations.MigrationRunner;
+
+public interface IMigrationInterceptor<TDocument> : IBsonSerializer
 {
-    public interface IMigrationInterceptor<TDocument> : IBsonSerializer
-    {
-    }
 }

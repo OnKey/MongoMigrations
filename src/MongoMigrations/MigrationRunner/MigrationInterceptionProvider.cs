@@ -1,38 +1,32 @@
 using System;
 using MongoDB.Bson.Serialization;
 
-namespace MongoMigrations.MigrationRunner
+namespace MongoMigrations.MigrationRunner;
+
+/// <summary>
+/// Checks whether types being serialised/deserialised to Mongo have migrations defined; if so, then it adds an
+/// interceptor to perform any document migration tasks required.
+/// </summary>
+internal class MigrationInterceptionProvider(IVersionLocator versionLocator, IServiceProvider serviceProvider)
+    : IBsonSerializationProvider
 {
-    /// <summary>
-    /// Checks whether types being serialised/deserialised to Mongo have migrations defined; if so, then it adds an
-    /// interceptor to perform any document migration tasks required.
-    /// </summary>
-    internal class MigrationInterceptionProvider : IBsonSerializationProvider
+    private readonly IVersionLocator versionLocator = versionLocator;
+    private readonly IServiceProvider serviceProvider = serviceProvider;
+
+    public IBsonSerializer? GetSerializer(Type type)
     {
-        private readonly IVersionLocator versionLocator;
-        private readonly IServiceProvider serviceProvider;
-
-        public MigrationInterceptionProvider(IVersionLocator versionLocator, IServiceProvider serviceProvider)
+        if (this.versionLocator.IsVersioned(type))
         {
-            this.versionLocator = versionLocator;
-            this.serviceProvider = serviceProvider;
-        }
-
-        public IBsonSerializer? GetSerializer(Type type)
-        {
-            if (this.versionLocator.IsVersioned(type))
+            var genericType = typeof(IMigrationInterceptor<>).MakeGenericType(type);
+            var interceptor = this.serviceProvider.GetService(genericType);
+            if (interceptor is null)
             {
-                var genericType = typeof(IMigrationInterceptor<>).MakeGenericType(type);
-                var interceptor = this.serviceProvider.GetService(genericType);
-                if (interceptor is null)
-                {
-                    throw new Exception("IMigrationInterceptor<> has not been registered with dependancy injection");
-                }
-
-                return (IBsonSerializer)interceptor;
+                throw new Exception("IMigrationInterceptor<> has not been registered with dependancy injection");
             }
 
-            return null;
+            return (IBsonSerializer)interceptor;
         }
+
+        return null;
     }
 }

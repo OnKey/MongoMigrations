@@ -1,14 +1,13 @@
 using System;
 
-namespace MongoMigrations.MigrationRunner
+namespace MongoMigrations.MigrationRunner;
+
+/// <summary>
+/// Get the target schema version for a Type
+/// </summary>
+public interface IVersionLocator
 {
-    /// <summary>
-    /// Get the target schema version for a Type
-    /// </summary>
-    public interface IVersionLocator
-    {
-        int GetTargetVersion(Type t);
-        string VersionFieldName();
-        bool IsVersioned(Type t);
-    }
+    int GetTargetVersion(Type t);
+    string VersionFieldName();
+    bool IsVersioned(Type t);
 }

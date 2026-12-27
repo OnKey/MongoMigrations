@@ -3,46 +3,45 @@ using FluentAssertions;
 using MongoMigrations.Collections;
 using Xunit;
 
-namespace MongoMigrations.Test.Collections
+namespace MongoMigrations.Test.Collections;
+
+public class CollectionNameResolverTest
 {
-    public class CollectionNameResolverTest
+    private ICollectionNameResolver sut = new CollectionNameResolver();
+    
+    [Fact]
+    public void ShouldBeAbleToMapTypeToCollectionName()
     {
-        private ICollectionNameResolver sut = new CollectionNameResolver();
-        
-        [Fact]
-        public void ShouldBeAbleToMapTypeToCollectionName()
-        {
-            sut.AddType(typeof(TestEntity), "TestEntityCollection");
+        sut.AddType(typeof(TestEntity), "TestEntityCollection");
 
-            var actual = sut.GetCollectionName(typeof(TestEntity));
+        var actual = sut.GetCollectionName(typeof(TestEntity));
 
-            actual.Should().Be("TestEntityCollection");
-        }
+        actual.Should().Be("TestEntityCollection");
+    }
 
-        [Fact]
-        public void ShouldBeAbleToGetTypeWithGenerics()
-        {
-            sut.AddType(typeof(TestEntity), "TestEntityCollection");
+    [Fact]
+    public void ShouldBeAbleToGetTypeWithGenerics()
+    {
+        sut.AddType(typeof(TestEntity), "TestEntityCollection");
 
-            var actual = sut.GetCollectionName<TestEntity>();
+        var actual = sut.GetCollectionName<TestEntity>();
 
-            actual.Should().Be("TestEntityCollection");
-        }
+        actual.Should().Be("TestEntityCollection");
+    }
 
-        [Fact]
-        public void ShouldThrowExceptionIfTypeNotMapped()
-        {
-            Func<string> actual = () => sut.GetCollectionName<TestEntity>();
+    [Fact]
+    public void ShouldThrowExceptionIfTypeNotMapped()
+    {
+        Func<string> actual = () => sut.GetCollectionName<TestEntity>();
 
-            actual.Should().Throw<MissingDbCollectionConfigurationException>();
-        }
+        actual.Should().Throw<MissingDbCollectionConfigurationException>();
+    }
 
-        [Fact]
-        public void ShouldNotAllowEmptyCollectionName()
-        {
-            Func<ICollectionNameResolver> actual = () => sut.AddType(typeof(TestEntity), "");
+    [Fact]
+    public void ShouldNotAllowEmptyCollectionName()
+    {
+        Func<ICollectionNameResolver> actual = () => sut.AddType(typeof(TestEntity), "");
 
-            actual.Should().Throw<ArgumentException>();
-        }
+        actual.Should().Throw<ArgumentException>();
     }
 }

@@ -5,85 +5,75 @@ using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using MongoMigrations.Migrations;
 
-namespace MongoMigrations.MigrationRunner
+namespace MongoMigrations.MigrationRunner;
+
+/// <summary>
+/// Executes DB level migrations on application startup. Individual document migrations can be run as documents are accessed.
+/// </summary>
+internal class DbMigrationRunner(IEnumerable<IDatabaseMigration> migrations, IMongoDatabase db, ILogger<DbMigrationRunner> logger)
 {
+    internal const string SchemaVersionCollectionName = "SchemaVersion";
+    private IMongoDatabase db = db;
+    private IEnumerable<IDatabaseMigration> migrations = migrations;
+    private ILogger<DbMigrationRunner> logger = logger;
+
     /// <summary>
-    /// Executes DB level migrations on application startup. Individual document migrations can be run as documents are accessed.
+    /// Migration DB schema from current version to latest version
     /// </summary>
-    internal class DbMigrationRunner
+    /// <param name="targetSchemaVersion">Migrate to a specific version rather than latest</param>
+    internal async Task RunDbMigrations(int targetSchemaVersion = int.MaxValue)
     {
-        internal const string SchemaVersionCollectionName = "SchemaVersion";
-        private IMongoDatabase db;
-        private IEnumerable<IDatabaseMigration> migrations;
-        private ILogger<DbMigrationRunner> logger;
+        var currentSchemaVersion = this.GetSchemaVersion();
+        var newMigrations = this.GetMigrations(currentSchemaVersion.Version, targetSchemaVersion);
 
-        public DbMigrationRunner(IEnumerable<IDatabaseMigration> migrations, IMongoDatabase db, ILogger<DbMigrationRunner> logger)
+        if (newMigrations.Count == 0)
         {
-            this.migrations = migrations;
-            this.db = db;
-            this.logger = logger;
+            this.logger.LogInformation("Database schema already up to date. No migrations.");
+            return;
         }
 
-        /// <summary>
-        /// Migration DB schema from current version to latest version
-        /// </summary>
-        /// <param name="targetSchemaVersion">Migrate to a specific version rather than latest</param>
-        internal async Task RunDbMigrations(int targetSchemaVersion = int.MaxValue)
+        foreach (var migration in newMigrations)
         {
-            var currentSchemaVersion = this.GetSchemaVersion();
-            var newMigrations = this.GetMigrations(currentSchemaVersion.Version, targetSchemaVersion);
-
-            if (newMigrations.Count == 0)
+            if (targetSchemaVersion > currentSchemaVersion.Version)
             {
-                this.logger.LogInformation("Database schema already up to date. No migrations.");
-                return;
-            }
+                this.logger.LogInformation("Upgrading Mongo schema from {versionFrom} to {versionTo}",
+                    currentSchemaVersion.Version, migration.Version);
 
-            foreach (var migration in newMigrations)
+                await migration.Up();
+                this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version });
+            }
+            else
             {
-                if (targetSchemaVersion > currentSchemaVersion.Version)
-                {
-                    this.logger.LogInformation("Upgrading Mongo schema from {versionFrom} to {versionTo}",
-                        currentSchemaVersion.Version, migration.Version);
+                this.logger.LogInformation("Downgrading Mongo schema from {versionFrom} to {versionTo}",
+                    currentSchemaVersion.Version, migration.Version);
 
-                    await migration.Up();
-                    this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version });
-                }
-                else
-                {
-                    this.logger.LogInformation("Downgrading Mongo schema from {versionFrom} to {versionTo}",
-                        currentSchemaVersion.Version, migration.Version);
-
-                    await migration.Down();
-                    this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version - 1 });
-                }
+                await migration.Down();
+                this.SaveSchemaVersion(currentSchemaVersion with { Version = migration.Version - 1 });
             }
-
-            this.logger.LogInformation("Completed Mongo DB migrations");
         }
 
-        private List<IDatabaseMigration> GetMigrations(int currentSchemaVersion, int targetSchemaVersion)
-        {
-            if (targetSchemaVersion >= currentSchemaVersion)
-            {
-                return this.migrations
-                    .Where(x => x.Version > currentSchemaVersion && x.Version <= targetSchemaVersion)
-                    .OrderBy(x => x.Version)
-                    .ToList();
-            }
-
-            return this.migrations
-                .Where(x => x.Version > targetSchemaVersion && x.Version <= currentSchemaVersion)
-                .OrderByDescending(x => x.Version)
-                .ToList();
-        }
-
-        internal SchemaVersion GetSchemaVersion() =>
-            this.db.GetCollection<SchemaVersion>(SchemaVersionCollectionName).AsQueryable()
-                .FirstOrDefault() ?? new SchemaVersion(0);
-
-        private void SaveSchemaVersion(SchemaVersion version) =>
-            this.db.GetCollection<SchemaVersion>(SchemaVersionCollectionName)
-                .ReplaceOne(x => x.Id == version.Id, version, new ReplaceOptions { IsUpsert = true });
+        this.logger.LogInformation("Completed Mongo DB migrations");
     }
+
+    private List<IDatabaseMigration> GetMigrations(int currentSchemaVersion, int targetSchemaVersion)
+    {
+        if (targetSchemaVersion >= currentSchemaVersion)
+        {
+            return [.. this.migrations
+                .Where(x => x.Version > currentSchemaVersion && x.Version <= targetSchemaVersion)
+                .OrderBy(x => x.Version)];
+        }
+
+        return [.. this.migrations
+            .Where(x => x.Version > targetSchemaVersion && x.Version <= currentSchemaVersion)
+            .OrderByDescending(x => x.Version)];
+    }
+
+    internal SchemaVersion GetSchemaVersion() =>
+        this.db.GetCollection<SchemaVersion>(SchemaVersionCollectionName).AsQueryable()
+            .FirstOrDefault() ?? new SchemaVersion(0);
+
+    private void SaveSchemaVersion(SchemaVersion version) =>
+        this.db.GetCollection<SchemaVersion>(SchemaVersionCollectionName)
+            .ReplaceOne(x => x.Id == version.Id, version, new ReplaceOptions { IsUpsert = true });
 }
