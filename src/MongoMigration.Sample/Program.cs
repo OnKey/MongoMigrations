@@ -2,6 +2,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using MongoMigration.Sample.Entites;
 using MongoMigration.Sample.Migrations;
@@ -19,6 +22,10 @@ namespace MongoMigration.Sample
             builder.Logging.ClearProviders();
             builder.Logging.AddConsole();
             
+            // The Mongo driver has no default GUID format, so the application has to choose one. Use CSharpLegacy instead
+            // if you have existing data written with the defaults of driver 2.x
+            BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
+
             // Register IMongoDatabase in the normal way
             var client = new MongoClient("mongodb://localhost:27017");
             var db = client.GetDatabase("testDb");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -244,9 +245,33 @@ namespace MongoMigrations.Test.MigrationRunner
             migration2.DidNotReceive().Up(Arg.Any<BsonDocument>());
         }
 
+        [Fact]
+        public async Task ShouldGenerateIdForVersionedDocument()
+        {
+            var e = new TestEntity { Value = "test" };
+
+            await this.dbCollection.InsertOneAsync(e);
+
+            e.Id.Should().NotBe(Guid.Empty);
+        }
+
+        [Fact]
+        public async Task ShouldSupportLinqForVersionedDocument()
+        {
+            await this.dbCollection.InsertManyAsync(new[]
+            {
+                new TestEntity { Id = Guid.NewGuid(), Value = "a" },
+                new TestEntity { Id = Guid.NewGuid(), Value = "b" }
+            });
+
+            var actual = this.dbCollection.AsQueryable().Where(x => x.Value == "b").Select(x => x.Value).ToList();
+
+            actual.Should().Equal("b");
+        }
+
         private async Task<int> GetVersionFromDb(Guid id)
         {
-            var actualBson = await this.bsonCollection.Find(x => x["_id"] == id).FirstOrDefaultAsync();
+            var actualBson = await this.bsonCollection.Find(x => x["_id"] == new BsonBinaryData(id, GuidRepresentation.Standard)).FirstOrDefaultAsync();
 
             return actualBson[this.versionLocator.VersionFieldName()].AsInt32;
         }

@@ -4,7 +4,6 @@ using DotNet.Testcontainers.Containers;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
-using MongoDB.Driver.Linq;
 
 namespace MongoMigrations.Test
 {
@@ -13,15 +12,15 @@ namespace MongoMigrations.Test
     /// </summary>
     public class MongoTestContainer : IDisposable
     {
-        private readonly TestcontainersContainer container;
+        private readonly IContainer container;
         public IMongoDatabase Db { get; }
         private const int MongoPort = 27017;
 
         public MongoTestContainer()
         {
-            this.container = new TestcontainersBuilder<TestcontainersContainer>()
-                .WithImage("mongo:5.0")
-                .WithPortBinding(MongoTestContainer.MongoPort, MongoTestContainer.MongoPort)
+            this.container = new ContainerBuilder("mongo:8.0")
+                .WithPortBinding(MongoTestContainer.MongoPort, true) // random host port, so other instances don't clash
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Waiting for connections"))
                 .Build();
 
             this.container.StartAsync().Wait();
@@ -35,8 +34,8 @@ namespace MongoMigrations.Test
 
         private IMongoDatabase GetDb()
         {
-            var settings = MongoClientSettings.FromConnectionString("mongodb://localhost:27017");
-            settings.LinqProvider = LinqProvider.V3;
+            var settings = MongoClientSettings.FromConnectionString(
+                $"mongodb://{this.container.Hostname}:{this.container.GetMappedPublicPort(MongoTestContainer.MongoPort)}");
 
             var client = new MongoClient(settings);
             var pack = new ConventionPack

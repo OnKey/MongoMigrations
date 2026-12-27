@@ -38,6 +38,8 @@ namespace MongoDB.Bson.IO.Generator
 		public virtual void WriteDouble(double value) => this.inner.WriteDouble(value);
 		public virtual void WriteEndArray() => this.inner.WriteEndArray();
 		public virtual void WriteEndDocument() => this.inner.WriteEndDocument();
+		public virtual void WriteGuid(Guid guid) => this.inner.WriteGuid(guid);
+		public virtual void WriteGuid(Guid guid, GuidRepresentation guidRepresentation) => this.inner.WriteGuid(guid, guidRepresentation);
 		public virtual void WriteInt32(int value) => this.inner.WriteInt32(value);
 		public virtual void WriteInt64(long value) => this.inner.WriteInt64(value);
 		public virtual void WriteJavaScript(string code) => this.inner.WriteJavaScript(code);
