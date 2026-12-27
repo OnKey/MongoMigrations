@@ -6,9 +6,9 @@ domain classes, that project does not need any dependency on Mongo Migrations at
 
 ## Installation
 
-Install via nuget https://www.nuget.org/packages/Onkey.MongoMigration
+Install via nuget https://www.nuget.org/packages/Onkey.MongoMigrations
 
-PM> Install-Package Onkey.MongoMigration
+PM> Install-Package Onkey.MongoMigrations
 
 ## Quick Start
 
